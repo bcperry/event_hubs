@@ -83,8 +83,16 @@ if __name__ == '__main__':
         successful_sends = 0
         
         for i in range(messages_to_send):
-            # Use simple string message format for better compatibility
-            message_data = f'Hello from Event Hubs producer! Message {i} at {os.times()[4]}'
+            # Use JSON message format for Stream Analytics compatibility
+            import json
+            import datetime
+            
+            message_data = json.dumps({
+                "messageId": i,
+                "message": f"Hello from Event Hubs producer! Message {i}",
+                "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+                "producer": "python-eventhub-producer"
+            })
             
             try:
                 producer.produce(
@@ -103,9 +111,15 @@ if __name__ == '__main__':
                 
                 # Retry the message
                 try:
+                    message_data_retry = json.dumps({
+                        "messageId": i,
+                        "message": f"Hello from Event Hubs producer! Message {i} (retry)",
+                        "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+                        "producer": "python-eventhub-producer"
+                    })
                     producer.produce(
                         topic=topic_name,
-                        value=message_data,
+                        value=message_data_retry,
                         key=str(i),
                         callback=delivery_callback
                     )
